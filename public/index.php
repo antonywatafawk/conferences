@@ -1,24 +1,37 @@
 <?php
 
-$config = require __DIR__ . '/../config/local.php';
+declare(strict_types=1);
+
+use App\Db;
+
+require __DIR__ . '/../src/bootstrap.php';
+
+$title = 'Конференции.РФ';
+$rooms = [];
+$error = null;
 
 try {
-    $dsn = "mysql:host={$config['host']};port={$config['port']};"
-         . "dbname={$config['database']};charset=utf8mb4";
-
-    $pdo = new PDO($dsn, $config['username'], $config['password'], [
-        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-        PDO::ATTR_EMULATE_PREPARES => false,
-    ]);
-
-    $pdo->query('SELECT 1');
-
-    echo '<h1>Конференции.РФ</h1>';
-    echo '<p>Подключение к базе данных выполнено успешно.</p>';
-
-} catch (PDOException $e) {
-    http_response_code(500);
-    error_log($e->getMessage());
-
-    echo '<p>Ошибка подключения к базе данных.</p>';
+    $rooms = Db::pdo()->query('SELECT name FROM rooms ORDER BY id')->fetchAll();
+} catch (PDOException $exception) {
+    http_response_code(503);
+    error_log($exception->getMessage());
+    $error = 'Не удалось получить данные. Проверьте подключение к базе.';
 }
+
+require __DIR__ . '/../views/header.php';
+?>
+
+<h1>Бронирование помещений для конференций</h1>
+
+<?php if ($error !== null): ?>
+    <p class="alert alert-error" role="alert"><?= e($error) ?></p>
+<?php else: ?>
+    <h2>Доступные помещения</h2>
+    <ul class="room-list">
+        <?php foreach ($rooms as $room): ?>
+            <li><?= e($room['name']) ?></li>
+        <?php endforeach; ?>
+    </ul>
+<?php endif; ?>
+
+<?php require __DIR__ . '/../views/footer.php'; ?>
